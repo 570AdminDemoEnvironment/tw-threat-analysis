@@ -75,8 +75,7 @@ body {
   line-height: 1.5;
 }
 h1 { font-size: 1.5rem; margin-bottom: 4px; }
-.subtitle { color: var(--cp-text-muted); margin-bottom: 24px; font-size: 0.9rem; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 32px; }
+.subtitle { color: var(--cp-text-muted); margin-bottom: 16px; font-size: 0.9rem; }
 .card {
   background: var(--cp-surface);
   border: 1px solid var(--cp-border);
@@ -90,7 +89,8 @@ h1 { font-size: 1.5rem; margin-bottom: 4px; }
 .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
 
 table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-th { text-align: left; padding: 8px 6px; border-bottom: 2px solid var(--cp-border-strong); color: var(--cp-text-muted); font-weight: 600; }
+th { text-align: left; padding: 8px 6px; border-bottom: 2px solid var(--cp-border-strong); color: var(--cp-text-muted); font-weight: 600; cursor: pointer; }
+th:hover { color: var(--cp-accent); }
 td { padding: 6px; border-bottom: 1px solid var(--cp-border); }
 tr:hover { background: var(--cp-accent-soft); }
 .danger { color: var(--cp-danger); font-weight: 700; }
@@ -100,35 +100,51 @@ tr:hover { background: var(--cp-accent-soft); }
 .bar-container { width: 100%; height: 18px; background: var(--cp-surface-soft); border-radius: 4px; overflow: hidden; position: relative; }
 .bar { height: 100%; border-radius: 4px; transition: width 0.3s; }
 .metric { font-family: Consolas, "Courier New", monospace; font-weight: 600; }
-.tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+.tabs { display: flex; gap: 4px; margin-bottom: 16px; flex-wrap: wrap; }
 .tab { padding: 8px 16px; border-radius: 0.625rem; border: 1px solid var(--cp-border); background: var(--cp-surface); cursor: pointer; font-size: 0.85rem; }
 .tab.active { background: var(--cp-accent); color: var(--cp-accent-fg); border-color: var(--cp-accent); }
 .hidden { display: none; }
 .insight { background: var(--cp-highlight); border-left: 3px solid var(--cp-accent); padding: 12px 16px; border-radius: 0 0.625rem 0.625rem 0; margin-bottom: 16px; font-size: 0.85rem; }
+.data-info { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; padding: 12px 16px; background: var(--cp-surface); border: 1px solid var(--cp-border); border-radius: 0.625rem; font-size: 0.8rem; }
+.data-info .timestamp { font-family: Consolas, "Courier New", monospace; color: var(--cp-accent); font-weight: 600; }
+.data-info .label { color: var(--cp-text-muted); }
+.refresh-btn { padding: 6px 14px; border-radius: 0.625rem; border: 1px solid var(--cp-accent); background: var(--cp-accent-soft); color: var(--cp-accent); cursor: pointer; font-size: 0.8rem; font-weight: 600; }
+.refresh-btn:hover { background: var(--cp-accent); color: var(--cp-accent-fg); }
+.refresh-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.signal { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; margin: 1px; }
+.signal-red { background: rgba(220,38,38,0.15); color: var(--cp-danger); }
+.signal-orange { background: rgba(245,158,11,0.15); color: var(--cp-warning); }
+.signal-green { background: rgba(22,163,74,0.15); color: var(--cp-success); }
 </style>
 </head>
 <body>
 
 <h1>Tribal Wars Farming Threat Analysis</h1>
-<p class="subtitle">Players within 20 fields of Archeast (605|576) — World 156 — Ranked by Plunder/Points ratio</p>
+<p class="subtitle">Players within 20 fields of Archeast (605|576) — World 156</p>
+
+<div class="data-info">
+  <div><span class="label">ODA/ODD/Points (public):</span> <span class="timestamp" id="public-timestamp">14 Jul 2026, 12:05</span></div>
+  <button class="refresh-btn" id="refresh-btn" onclick="refreshPublicData()">↻ Refresh ODA/ODD/Points</button>
+  <div><span class="label">Plunder/Day (requires Brian login):</span> <span class="timestamp" id="plunder-timestamp">14 Jul 2026, 12:10</span></div>
+</div>
 
 <div class="insight">
-  <strong>What this shows:</strong> Players who plunder a LOT of resources compared to their village points are likely much stronger than they appear.
-  A high ratio means they have a large army farming aggressively while keeping village points low. These are the real threats near you.
+  <strong>How to read this:</strong> The "Nearby Threats" tab shows who farms the most. The "Farmable Targets" tab flags players being attacked (high ODD) who don't fight back (low ODA) — they're weak and likely farmable. The "Tribe" tab shows your own tribe's farming activity.
 </div>
 
 <div class="tabs">
-  <div class="tab active" onclick="showTab('nearby')">Nearby Threats</div>
-  <div class="tab" onclick="showTab('tribe')">Tribe Members</div>
+  <div class="tab active" onclick="showTab('nearby', this)">Nearby Threats</div>
+  <div class="tab" onclick="showTab('tribe', this)">Tribe Members</div>
+  <div class="tab" onclick="showTab('farmable', this)">Farmable Targets</div>
 </div>
 
 <div id="nearby" class="tab-content">
   <div class="card">
-    <h2>Nearby Players — Plunder vs Points</h2>
+    <h2>Nearby Players — Sorted by Best Day Plunder</h2>
     <div class="legend">
-      <div class="legend-item"><div class="legend-dot" style="background:var(--cp-danger)"></div> Very dangerous (ratio > 50)</div>
-      <div class="legend-item"><div class="legend-dot" style="background:var(--cp-warning)"></div> Dangerous (ratio > 20)</div>
-      <div class="legend-item"><div class="legend-dot" style="background:var(--cp-success)"></div> Normal (ratio < 20)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--cp-danger)"></div> Very dangerous (ratio > 50x)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--cp-warning)"></div> Dangerous (ratio > 20x)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--cp-success)"></div> Normal</div>
     </div>
     <table>
       <thead>
@@ -138,8 +154,8 @@ tr:hover { background: var(--cp-accent-soft); }
           <th>Dist</th>
           <th>Points</th>
           <th>Best Day Plunder</th>
-          <th>Plunder/Pts Ratio</th>
-          <th>Threat Level</th>
+          <th>Plunder/Pts</th>
+          <th>Threat</th>
         </tr>
       </thead>
       <tbody id="nearby-table"></tbody>
@@ -157,7 +173,7 @@ tr:hover { background: var(--cp-accent-soft); }
           <th>Dist</th>
           <th>Points</th>
           <th>Best Day Plunder</th>
-          <th>Plunder/Pts Ratio</th>
+          <th>Plunder/Pts</th>
           <th>Assessment</th>
         </tr>
       </thead>
@@ -166,58 +182,84 @@ tr:hover { background: var(--cp-accent-soft); }
   </div>
 </div>
 
+<div id="farmable" class="tab-content hidden">
+  <div class="card">
+    <h2>Farmable Targets — Under Attack & Not Fighting Back</h2>
+    <div class="insight" style="margin-top:0">
+      <strong>Signals:</strong>
+      <span class="signal signal-red">HIGH ODD</span> Being heavily attacked
+      <span class="signal signal-orange">NO ODA</span> Not fighting back
+      <span class="signal signal-orange">LOW PTS</span> Small village, easy target
+      <span class="signal signal-red">ODD&gt;PTS</span> Losing more than they're worth — being farmed to death
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Player</th>
+          <th>Tribe</th>
+          <th>Dist</th>
+          <th>Points</th>
+          <th>ODA (attack)</th>
+          <th>ODD (defence)</th>
+          <th>ODD/Pts</th>
+          <th>Signals</th>
+        </tr>
+      </thead>
+      <tbody id="farmable-table"></tbody>
+    </table>
+  </div>
+</div>
+
 <script>
 const DATA = [
-  // Nearby players: name, tribe, distance, points, plunderScore
-  { name: "SnaKeSs", tribe: "Dusk", dist: 16, points: 43959, plunder: 429365 },
-  { name: "Eddy-Wan Kenobi", tribe: "RAM", dist: 9, points: 4827, plunder: 132416 },
-  { name: "acidsbad", tribe: "RAM", dist: 14, points: 3254, plunder: 145047 },
-  { name: "Powerlift19984", tribe: "R.E", dist: 15, points: 1220, plunder: 57260 },
-  { name: "crying-newbnewb", tribe: "", dist: 12, points: 707, plunder: 38984 },
-  { name: "ugerup", tribe: "TAO", dist: 18, points: 1417, plunder: 41353 },
-  { name: "Alien4mEarth", tribe: "SHFE 2", dist: 9, points: 606, plunder: 47267 },
-  { name: "dak1c", tribe: "SHFE 2", dist: 19, points: 1514, plunder: 73637 },
-  { name: "Archeast", tribe: "SHFE 2", dist: 0, points: 890, plunder: 60151 },
-  { name: "gus10", tribe: "SHFE 2", dist: 18, points: 1466, plunder: 19291 },
-  { name: "scooby254", tribe: "", dist: 6, points: 279, plunder: 6808 },
-  { name: "Philometor", tribe: "RAM", dist: 12, points: 16559, plunder: 7637 },
-  { name: "bucshot", tribe: "", dist: 4, points: 606, plunder: 8913 },
-  { name: "eitanchai", tribe: "R.E", dist: 9, points: 744, plunder: 7399 },
-  { name: "Store Konge", tribe: "SHFE 2", dist: 9, points: 742, plunder: 8587 },
-  { name: "psajdor", tribe: "SHFE 2", dist: 4, points: 921, plunder: 6917 },
-  { name: "tholie", tribe: "", dist: 8, points: 505, plunder: 4202 },
-  { name: "IFacelessI", tribe: "7s", dist: 14, points: 824, plunder: 4235 },
-  { name: "manbellybig", tribe: "SHFE 2", dist: 12, points: 233, plunder: 3210 },
-  { name: "pepo1965", tribe: "Vlag", dist: 6, points: 518, plunder: 3288 },
-  { name: "GodVoter", tribe: "SHFE 2", dist: 11, points: 537, plunder: 3058 },
-  { name: "AnnFar", tribe: "", dist: 16, points: 815, plunder: 2918 },
-  { name: "renny2026", tribe: "MITH", dist: 10, points: 509, plunder: 2005 },
-  { name: "SirBeefPants", tribe: "SHFE 2", dist: 10, points: 522, plunder: 1714 },
-  { name: "BatyaLord", tribe: "APOZH", dist: 10, points: 367, plunder: 1502 },
-  { name: "pembantu", tribe: "Vlag", dist: 13, points: 659, plunder: 1380 },
-  { name: "Koka7", tribe: "", dist: 6, points: 449, plunder: 1069 },
-  { name: "arroweld", tribe: "", dist: 15, points: 395, plunder: 1050 },
-  { name: "Salturn", tribe: "R.E", dist: 16, points: 219, plunder: 807 },
-  { name: "TheRealRakesh", tribe: "", dist: 1, points: 344, plunder: 751 },
-  { name: "D35oLAToR", tribe: "SHFE 2", dist: 9, points: 672, plunder: 581 },
-  { name: "piluttacharlieboy", tribe: "", dist: 3, points: 429, plunder: 467 },
-  { name: "Taco94", tribe: "", dist: 6, points: 300, plunder: 355 },
-  { name: "Doodzxtrap", tribe: "SHFE 2", dist: 5, points: 370, plunder: 250 },
-  { name: "Rughster", tribe: "", dist: 13, points: 611, plunder: 250 },
+  { name: "SnaKeSs", tribe: "Dusk", dist: 16, points: 43959, plunder: 429365, oda: 46569, odd: 39 },
+  { name: "Eddy-Wan Kenobi", tribe: "RAM", dist: 9, points: 4827, plunder: 132416, oda: 31, odd: 41148 },
+  { name: "acidsbad", tribe: "RAM", dist: 14, points: 3254, plunder: 145047, oda: 4, odd: 52 },
+  { name: "Powerlift19984", tribe: "R.E", dist: 15, points: 1220, plunder: 57260, oda: 5208, odd: 1 },
+  { name: "crying-newbnewb", tribe: "", dist: 12, points: 707, plunder: 38984, oda: 94, odd: 2910 },
+  { name: "ugerup", tribe: "TAO", dist: 18, points: 1417, plunder: 41353, oda: 855, odd: 2137 },
+  { name: "Alien4mEarth", tribe: "SHFE 2", dist: 9, points: 606, plunder: 47267, oda: 396, odd: 0 },
+  { name: "dak1c", tribe: "SHFE 2", dist: 19, points: 1514, plunder: 73637, oda: 1483, odd: 0 },
+  { name: "Archeast", tribe: "SHFE 2", dist: 0, points: 890, plunder: 60151, oda: 316, odd: 0 },
+  { name: "gus10", tribe: "SHFE 2", dist: 18, points: 1466, plunder: 19291, oda: 25, odd: 5750 },
+  { name: "scooby254", tribe: "", dist: 6, points: 279, plunder: 6808, oda: 460, odd: 0 },
+  { name: "Philometor", tribe: "RAM", dist: 12, points: 16559, plunder: 7637, oda: 10, odd: 0 },
+  { name: "bucshot", tribe: "", dist: 4, points: 606, plunder: 8913, oda: 0, odd: 16 },
+  { name: "eitanchai", tribe: "R.E", dist: 9, points: 744, plunder: 7399, oda: 0, odd: 0 },
+  { name: "Store Konge", tribe: "SHFE 2", dist: 9, points: 742, plunder: 8587, oda: 0, odd: 0 },
+  { name: "psajdor", tribe: "SHFE 2", dist: 4, points: 921, plunder: 6917, oda: 0, odd: 0 },
+  { name: "tholie", tribe: "", dist: 8, points: 505, plunder: 4202, oda: 0, odd: 23189 },
+  { name: "IFacelessI", tribe: "7s", dist: 14, points: 824, plunder: 4235, oda: 0, odd: 0 },
+  { name: "manbellybig", tribe: "SHFE 2", dist: 12, points: 233, plunder: 3210, oda: 263, odd: 0 },
+  { name: "pepo1965", tribe: "Vlag", dist: 6, points: 518, plunder: 3288, oda: 0, odd: 5508 },
+  { name: "GodVoter", tribe: "SHFE 2", dist: 11, points: 537, plunder: 3058, oda: 0, odd: 0 },
+  { name: "AnnFar", tribe: "", dist: 16, points: 815, plunder: 2918, oda: 0, odd: 0 },
+  { name: "renny2026", tribe: "MITH", dist: 10, points: 509, plunder: 2005, oda: 0, odd: 0 },
+  { name: "SirBeefPants", tribe: "SHFE 2", dist: 10, points: 522, plunder: 1714, oda: 0, odd: 0 },
+  { name: "BatyaLord", tribe: "APOZH", dist: 10, points: 367, plunder: 1502, oda: 0, odd: 0 },
+  { name: "pembantu", tribe: "Vlag", dist: 13, points: 659, plunder: 1380, oda: 0, odd: 0 },
+  { name: "Koka7", tribe: "", dist: 6, points: 449, plunder: 1069, oda: 0, odd: 0 },
+  { name: "arroweld", tribe: "", dist: 15, points: 395, plunder: 1050, oda: 0, odd: 0 },
+  { name: "Salturn", tribe: "R.E", dist: 16, points: 219, plunder: 807, oda: 0, odd: 0 },
+  { name: "TheRealRakesh", tribe: "", dist: 1, points: 344, plunder: 751, oda: 0, odd: 0 },
+  { name: "D35oLAToR", tribe: "SHFE 2", dist: 9, points: 672, plunder: 581, oda: 0, odd: 0 },
+  { name: "piluttacharlieboy", tribe: "", dist: 3, points: 429, plunder: 467, oda: 0, odd: 17606 },
+  { name: "Taco94", tribe: "", dist: 6, points: 300, plunder: 355, oda: 0, odd: 0 },
+  { name: "Doodzxtrap", tribe: "SHFE 2", dist: 5, points: 370, plunder: 250, oda: 0, odd: 0 },
+  { name: "Rughster", tribe: "", dist: 13, points: 611, plunder: 250, oda: 0, odd: 0 },
 ];
 
-// Sort by ratio descending
-DATA.forEach(d => { d.ratio = d.points > 0 ? (d.plunder / d.points) : 0; });
-const nearby = DATA.sort((a, b) => b.plunder - a.plunder);
-const tribeMembers = DATA.filter(d => d.tribe === "SHFE 2").sort((a, b) => b.plunder - a.plunder);
-const maxRatio = Math.max(...nearby.map(d => d.ratio));
+// Computed fields
+DATA.forEach(d => {
+  d.ratio = d.points > 0 ? (d.plunder / d.points) : 0;
+  d.oddRatio = d.points > 0 ? (d.odd / d.points) : 0;
+});
 
 function threatClass(ratio) {
   if (ratio > 50) return "danger";
   if (ratio > 20) return "warning";
   return "safe";
 }
-
 function threatLabel(ratio) {
   if (ratio > 50) return "⚠️ VERY HIGH";
   if (ratio > 20) return "⚡ HIGH";
@@ -226,8 +268,9 @@ function threatLabel(ratio) {
 }
 
 function renderNearby() {
-  const tbody = document.getElementById("nearby-table");
-  tbody.innerHTML = nearby.map(d => `
+  const sorted = [...DATA].sort((a, b) => b.plunder - a.plunder);
+  const maxRatio = Math.max(...sorted.map(d => d.ratio));
+  document.getElementById("nearby-table").innerHTML = sorted.map(d => `
     <tr style="${d.name === 'Archeast' ? 'background:var(--cp-highlight);' : ''}">
       <td><strong>${d.name}${d.name === 'Archeast' ? ' (YOU)' : ''}</strong></td>
       <td>${d.tribe ? `<span class="tribe-tag">${d.tribe}</span>` : '—'}</td>
@@ -246,8 +289,8 @@ function renderNearby() {
 }
 
 function renderTribe() {
-  const tbody = document.getElementById("tribe-table");
-  tbody.innerHTML = tribeMembers.map(d => `
+  const tribe = [...DATA].filter(d => d.tribe === "SHFE 2").sort((a, b) => b.plunder - a.plunder);
+  document.getElementById("tribe-table").innerHTML = tribe.map(d => `
     <tr style="${d.name === 'Archeast' ? 'background:var(--cp-highlight);' : ''}">
       <td><strong>${d.name}${d.name === 'Archeast' ? ' (YOU)' : ''}</strong></td>
       <td>${d.dist}</td>
@@ -259,15 +302,127 @@ function renderTribe() {
   `).join('');
 }
 
-function showTab(tab) {
-  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
-  document.getElementById(tab).classList.remove('hidden');
-  event.target.classList.add('active');
+function renderFarmable() {
+  // Sort by ODD ratio (highest = most attacked relative to size)
+  const farmable = [...DATA]
+    .filter(d => d.name !== 'Archeast' && d.tribe !== 'SHFE 2')
+    .sort((a, b) => b.oddRatio - a.oddRatio);
+  
+  document.getElementById("farmable-table").innerHTML = farmable.map(d => {
+    const signals = [];
+    if (d.odd > 1000) signals.push('<span class="signal signal-red">HIGH ODD</span>');
+    if (d.odd > 0 && d.oda === 0) signals.push('<span class="signal signal-orange">NO ODA</span>');
+    if (d.points < 500) signals.push('<span class="signal signal-orange">LOW PTS</span>');
+    if (d.oddRatio > 1) signals.push('<span class="signal signal-red">ODD&gt;PTS</span>');
+    if (d.odd === 0 && d.oda === 0 && d.plunder < 500) signals.push('<span class="signal signal-green">INACTIVE?</span>');
+    
+    return `
+    <tr>
+      <td><strong>${d.name}</strong></td>
+      <td>${d.tribe ? `<span class="tribe-tag">${d.tribe}</span>` : '—'}</td>
+      <td>${d.dist}</td>
+      <td class="metric">${d.points.toLocaleString()}</td>
+      <td class="metric">${d.oda.toLocaleString()}</td>
+      <td class="metric ${d.odd > 1000 ? 'danger' : ''}">${d.odd.toLocaleString()}</td>
+      <td class="metric ${d.oddRatio > 1 ? 'danger' : d.oddRatio > 0.5 ? 'warning' : ''}">${d.oddRatio.toFixed(1)}x</td>
+      <td>${signals.length > 0 ? signals.join('') : '<span class="signal signal-green">QUIET</span>'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function showTab(tabId, el) {
+  document.querySelectorAll('.tab-content').forEach(e => e.classList.add('hidden'));
+  document.querySelectorAll('.tab').forEach(e => e.classList.remove('active'));
+  document.getElementById(tabId).classList.remove('hidden');
+  el.classList.add('active');
+}
+
+async function refreshPublicData() {
+  const btn = document.getElementById('refresh-btn');
+  btn.disabled = true;
+  btn.textContent = '↻ Refreshing...';
+  
+  try {
+    // Fetch public data files
+    const [playerResp, killAttResp, killDefResp] = await Promise.all([
+      fetch('https://en156.tribalwars.net/map/player.txt'),
+      fetch('https://en156.tribalwars.net/map/kill_att.txt'),
+      fetch('https://en156.tribalwars.net/map/kill_def.txt'),
+    ]);
+    
+    const playerText = await playerResp.text();
+    const killAttText = await killAttResp.text();
+    const killDefText = await killDefResp.text();
+    
+    // Parse players
+    const playerMap = {};
+    playerText.split('\n').forEach(line => {
+      const p = line.split(',');
+      if (p.length >= 5) playerMap[parseInt(p[0])] = { points: parseInt(p[4]) };
+    });
+    
+    // Parse ODA
+    const odaMap = {};
+    killAttText.split('\n').forEach(line => {
+      const p = line.split(',');
+      if (p.length >= 3) odaMap[parseInt(p[1])] = parseInt(p[2]);
+    });
+    
+    // Parse ODD
+    const oddMap = {};
+    killDefText.split('\n').forEach(line => {
+      const p = line.split(',');
+      if (p.length >= 3) oddMap[parseInt(p[1])] = parseInt(p[2]);
+    });
+    
+    // Player ID lookup
+    const nameToId = {
+      "SnaKeSs": 11535052, "Eddy-Wan Kenobi": 11355248, "Philometor": 849379805,
+      "acidsbad": 11215883, "Powerlift19984": 11310676, "scooby254": 849400894,
+      "manbellybig": 849402413, "dak1c": 849401337, "Alien4mEarth": 849401822,
+      "gus10": 2126790, "ugerup": 849360752, "crying-newbnewb": 849266754,
+      "IFacelessI": 849401819, "Archeast": 849402081, "psajdor": 849402061,
+      "D35oLAToR": 849402301, "Store Konge": 849295832, "GodVoter": 849402104,
+      "SirBeefPants": 849402122, "Doodzxtrap": 848887216, "eitanchai": 849401967,
+      "Salturn": 849401885, "bucshot": 7784572, "piluttacharlieboy": 849221670,
+      "TheRealRakesh": 849402491, "Koka7": 849381516, "Taco94": 849386910,
+      "arroweld": 849401515, "Rughster": 849035021, "pepo1965": 11407123,
+      "pembantu": 11372830, "renny2026": 849402094, "tholie": 11459236,
+      "AnnFar": 849401134, "BatyaLord": 849402571, "blinden": 849402597,
+    };
+    
+    // Update DATA
+    DATA.forEach(d => {
+      const id = nameToId[d.name];
+      if (id) {
+        if (playerMap[id]) d.points = playerMap[id].points;
+        d.oda = odaMap[id] || 0;
+        d.odd = oddMap[id] || 0;
+        d.ratio = d.points > 0 ? (d.plunder / d.points) : 0;
+        d.oddRatio = d.points > 0 ? (d.odd / d.points) : 0;
+      }
+    });
+    
+    // Re-render
+    renderNearby();
+    renderTribe();
+    renderFarmable();
+    
+    // Update timestamp
+    const now = new Date();
+    document.getElementById('public-timestamp').textContent = now.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    
+    btn.textContent = '✓ Refreshed!';
+    setTimeout(() => { btn.textContent = '↻ Refresh ODA/ODD/Points'; btn.disabled = false; }, 2000);
+  } catch(e) {
+    btn.textContent = '✗ Failed - try again';
+    btn.disabled = false;
+  }
 }
 
 renderNearby();
 renderTribe();
+renderFarmable();
 </script>
 </body>
 </html>
